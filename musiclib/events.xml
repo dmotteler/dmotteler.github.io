@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?xml-stylesheet type="text/xsl" href="eventlist.xsl"?>
 <eventlist name="Tuners Event List">
-  <event where="Village Concepts" when="December 03, 2026 02:45PM" dtndx="202612031445" songlist="1174 1202 1208 1231 1122 1214 1213 1077 1207 1218 1216 1211 1089 1088 1217 1164 1170" qtetSongs="1164 1170" />
+  <event where="Village Concepts" when="December 03, 2026 02:45PM" dtndx="202612031445" songlist="1174 1202 1208 1231 1122 1164 1214 1213 1077 1207 1218 1170 1216 1211 1089 1088 1217" qtetSongs="1164 1170" />
   <event where="Rehearsal" when="December 01, 2026 06:00PM" dtndx="202612011800" songlist="1175 1174 1202 1208 1231 1122 1214 1213 1077 1207 1218 1216 1211 1089 1088 1217 1182 1204 1205 1035 1036" qtetSongs="" />
   <event where="Rehearsal" when="November 24, 2026 06:00PM" dtndx="202611241800" songlist="1102 1055 1175 1174 1089 1122 1088 1077 1202 1208 1231 1215 1204 1214 1213 1206 1207 1217 1211 1205 1216 1182 1035 1036" qtetSongs="" />
   <event where="Centralia Point" when="November 19, 2026 02:45PM" dtndx="202611191445" songlist="1011 1028 1080 1124 1195 1181 1180 1194 1183 1079 1016" qtetSongs="" />
