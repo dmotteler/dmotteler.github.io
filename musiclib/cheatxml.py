@@ -155,7 +155,9 @@ for cheat in cheats:
         qtetSongs = []
 
         # get a list of song trs
-        songs = xml.findall(".//tr[@class='song']") + xml.findall(".//tr[@class='song qtet']")
+        songs = [
+            el for el in xml.findall(".//*[@class]") if "song" in el.get("class", "").split()
+        ]
         # print(f"{len(songs)} songs found.")
 
         # for each song...
