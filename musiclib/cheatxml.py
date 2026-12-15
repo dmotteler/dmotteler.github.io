@@ -45,7 +45,12 @@ if False:
 
 # resourcekey was added to musiclib without quotes around the value,
 # which causes the parser to abort. We don't need it here, so just remove it.
-respat = re.compile(r"&(?:amp;)?resource.*([\"'])")
+
+# I discovered that I need non-greedy match after resource, added the ?
+# respat = re.compile(r"&(?:amp;)?resource.*([\"'])")
+# the AI response that helped me remember that technique recommended
+# the use of the "negated character class, instead.
+respat = re.compile(r"&(?:amp;)?resource[^\"']*([\"'])")
 brpat = re.compile(r"<br>")
 
 def reptrail(mat):
@@ -133,6 +138,8 @@ for cheat in cheats:
 
         # parse fails if resource key value not in quotes.
         # don't care about it - just remove it.
+        # note: the ' vs " in songnames, filenames, and words
+        # is not an issue, but a greedy replace here made it look to be.
         tab = respat.sub(reptrail, tab)
 
         # parse the table
@@ -142,8 +149,8 @@ for cheat in cheats:
             lineno, column = e.position
             StringIO = io.StringIO
             mylist = list(IT.islice(StringIO(tab), lineno))
-            # sys.exit(f"lineno {lineno}, mylist {mylist[-1]}")
-            line = next(IT.islice(StringIO(tab), lineno))
+            line = mylist[-1]
+
             caret = '{:=>{}}'.format('^', column)
             e.msg = '{}\n{}\n{}'.format(e, line, caret)
             print(f"parse error {e} for {cheat}")
@@ -154,58 +161,58 @@ for cheat in cheats:
         songlist = []
         qtetSongs = []
 
-        # get a list of song trs
+        # get a list of trs with class song
         songs = [
             el for el in xml.findall(".//*[@class]") if "song" in el.get("class", "").split()
         ]
-        # print(f"{len(songs)} songs found.")
 
-        # for each song...
+        # for each song in the cheat...
         for song in songs:
             sid = None
-            # ignore the header tr - it has no attributes.
-            if len(song.attrib) > 0:
-                # best way to find sid is from the <tr data-sid>
-                att = dict(song.attrib)
-                if 'data-sid' in att:
-                    sid = att['data-sid']
-                    # print(f"{sid} from data-sid")
-                else:
-                    # tr is a song row, but no data-sid. find one of the song's
-                    # gdid and use sid for that gdid
-                    anc = song.find(".//a")
-                    if anc is None:
-                        # this song has no data-sid and no <a - get the name from
-                        # the second column
-                        tds = song.findall("./td")
-                        # only Midnight in the library is It Came Upon The
-                        # Midnight Clear - just hard-code its sid for now.
-                        nam = tds[1].text.strip()
-                        if "Midnight" in nam:
-                            sid = "1231"
-                            gdid = "???"
-                            # print(f"{sid} {nam} from hardcoded")
-                        else:
-                            sys.exit(f"no gdid found for {nam}")
+            gdid = None
+            # best way to find sid is from the <tr data-sid>
+            att = dict(song.attrib)
+            if 'data-sid' in att:
+                sid = att['data-sid']
+                # print(f"{sid} from data-sid")
+            else:
+                # tr is a song row, but no data-sid. find one of the song's
+                # gdid and use sid for that gdid
+                anc = song.find(".//a")
+                if anc is None:
+                    # this song has no data-sid and no <a - get the name from
+                    # the second column
+                    tds = song.findall("./td")
+                    # only Midnight in the library is It Came Upon The
+                    # Midnight Clear - just hard-code its sid for now.
+                    nam = tds[1].text.strip()
+                    if "Midnight" in nam:
+                        sid = "1231"
+                        gdid = "???"
+                        # print(f"{sid} {nam} from hardcoded")
                     else:
-                        href = anc.attrib["href"]
-                        n = href.find("id=")
-                        if n < 0:
-                            sys.exit("didn't find id= in {href}?")
-                        gdid = href[n+3:]
-                        sid = sidforgdid[gdid]
-                        nam = anc.text
-
-                        # print(f"{sid} {nam}")
-
-                if sid is None:
-                    sys.exit(f"sid is None for {gdid}")
+                        sys.exit(f"no gdid found for {nam}")
                 else:
-                    songlist.append(sid)
+                    # the href has the gdid of the mp3 or sheet.
+                    # isolate it, and get the corresponding sid.
+                    href = anc.attrib["href"]
+                    n = href.find("id=")
+                    if n < 0:
+                        sys.exit("didn't find id= in {href}?")
+                    gdid = href[n+3:]
+                    sid = sidforgdid[gdid]
+                    nam = anc.text
 
-                qtet = 'qtet' in att['class']
-                if qtet:
-                    qtetSongs.append(sid)
+                    # print(f"{sid} {nam}")
+
+            if sid is None:
+                sys.exit(f"sid is None for {gdid}")
+            else:
+                songlist.append(sid)
+
+            qtet = 'qtet' in att['class']
+            if qtet:
+                qtetSongs.append(sid)
 
         songlist = ' '.join(songlist)
         qtetSongs = ' '.join(qtetSongs)
@@ -252,18 +259,22 @@ if listchgd:
         fo.close()
         print(f"wrote {len(eventlist)} events to {evfn}")
 
+# read the newly created events.xml back in, compare it to the old one.
 with open(evfn, "r") as fo:
     after = fo.read()
     diff = difflib.ndiff(before.splitlines(), after.splitlines())
 
     lineno = 0
-    showing = False
+    hdrout = False
+    # diff lines have a + on col. 1 for new version of a changed line,
+    # a - for the old version, a ? for a line showing where the difference is,
+    # or a space for unchanged lines.
     for lin in diff:
         lineno += 1
         if lin[0] != " ":
-            if not showing:
+            if not hdrout:
                 print(f"\nat line {lineno}:")
-                showing = True
+                hdrout = True
             print(lin)
         else:
-            showing = False
+            hdrout = False
